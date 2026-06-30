@@ -179,6 +179,15 @@ describe('lib', () => {
                     expect(decode(entity)).toEqual(value);
                 }
             });
+            it('should decode the maximum code point U+10FFFF instead of replacing it', () => {
+                const maxCodePoint = String.fromCodePoint(0x10ffff);
+                expect(decode('&#1114111;')).toEqual(maxCodePoint);
+                expect(decode('&#x10FFFF;')).toEqual(maxCodePoint);
+                // round-trip: encode emits a reference that decode must read back
+                expect(decode(encode(maxCodePoint, {mode: 'nonAscii'}))).toEqual(maxCodePoint);
+                // code points past the Unicode range stay replaced
+                expect(decode('&#1114112;')).toEqual(String.fromCharCode(65533));
+            });
         });
     });
 
