@@ -143,6 +143,13 @@ describe('lib', () => {
         it('should handle invalid numeric entities', () => {
             expect(decode('&#2013266066;')).toEqual(String.fromCharCode(65533));
         });
+        it('should replace surrogate numeric entities with the replacement character', () => {
+            // Per the WHATWG spec, a numeric character reference to a surrogate
+            // code point (U+D800..U+DFFF) must become U+FFFD, not a lone surrogate.
+            expect(decode('&#xD800;')).toEqual(String.fromCharCode(65533));
+            expect(decode('&#55296;')).toEqual(String.fromCharCode(65533));
+            expect(decode('&#xDFFF;')).toEqual(String.fromCharCode(65533));
+        });
         it('should decode numeric entities without semicolon', () => {
             expect(decode('&#34C&#34')).toEqual('"C"');
         });
