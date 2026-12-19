@@ -137,6 +137,14 @@ describe('lib', () => {
         it('should handle numbers (backwards compatibility)', () => {
             expect(decode(1 as unknown as string)).toEqual('1');
         });
+        it('should leave text with no entities untouched', () => {
+            const plainText = 'Just some plain text with no entities at all, nothing to see here.';
+            expect(decode(plainText)).toEqual(plainText);
+            expect(decode(plainText, {level: 'html4'})).toEqual(plainText);
+            expect(decode(plainText, {level: 'xml'})).toEqual(plainText);
+            expect(decode(plainText, {scope: 'attribute'})).toEqual(plainText);
+            expect(decode(plainText, {scope: 'strict'})).toEqual(plainText);
+        });
         it('should handle single ampersand', () => {
             expect(decode('&')).toEqual('&');
         });
@@ -149,6 +157,20 @@ describe('lib', () => {
         it('should decode the maximum valid code point', () => {
             expect(decode('&#1114111;')).toEqual(String.fromCodePoint(0x10ffff));
             expect(decode('&#x10FFFF;')).toEqual(String.fromCodePoint(0x10ffff));
+        });
+        it('should decode decimal and hexadecimal numeric entities correctly', () => {
+            expect(decode('&#48;')).toEqual('0');
+            expect(decode('&#x30;')).toEqual('0');
+            expect(decode('&#X30;')).toEqual('0');
+            expect(decode('&#00048;')).toEqual('0');
+            expect(decode('&#x0030;')).toEqual('0');
+            expect(decode('&#128512;')).toEqual(String.fromCodePoint(0x1f600));
+            expect(decode('&#x1F600;')).toEqual(String.fromCodePoint(0x1f600));
+        });
+        it('should decode numeric entities that map through the C1 control range', () => {
+            expect(decode('&#0;')).toEqual(String.fromCharCode(65533));
+            expect(decode('&#128;')).toEqual('\u20ac');
+            expect(decode('&#x80;')).toEqual('\u20ac');
         });
         it('should replace surrogate numeric entities with the replacement character', () => {
             // Per the WHATWG spec, a numeric character reference to a surrogate
