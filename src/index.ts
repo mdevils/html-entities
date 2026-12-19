@@ -101,6 +101,43 @@ const defaultDecodeEntityOptions: CommonOptions = {
     level: 'all'
 };
 
+/** Equivalent to `parseInt(str.slice(start), 10)`, without the substring allocation. */
+function parseDecimalCode(str: string, start: number): number {
+    let code = 0;
+    let hasDigits = false;
+    for (let i = start; i < str.length; i++) {
+        const digit = str.charCodeAt(i) - 48;
+        if (digit < 0 || digit > 9) {
+            break;
+        }
+        code = code * 10 + digit;
+        hasDigits = true;
+    }
+    return hasDigits ? code : NaN;
+}
+
+/** Equivalent to `parseInt(str.slice(start), 16)`, without the substring allocation. */
+function parseHexCode(str: string, start: number): number {
+    let code = 0;
+    let hasDigits = false;
+    for (let i = start; i < str.length; i++) {
+        const charCode = str.charCodeAt(i);
+        let digit;
+        if (charCode >= 48 && charCode <= 57) {
+            digit = charCode - 48;
+        } else if (charCode >= 97 && charCode <= 102) {
+            digit = charCode - 87;
+        } else if (charCode >= 65 && charCode <= 70) {
+            digit = charCode - 55;
+        } else {
+            break;
+        }
+        code = code * 16 + digit;
+        hasDigits = true;
+    }
+    return hasDigits ? code : NaN;
+}
+
 function getDecodedEntity(
     entity: string,
     references: Record<string, string>,
@@ -121,8 +158,8 @@ function getDecodedEntity(
             const decodeSecondChar = entity[2];
             const decodeCode =
                 decodeSecondChar == 'x' || decodeSecondChar == 'X'
-                    ? parseInt(entity.substr(3), 16)
-                    : parseInt(entity.substr(2));
+                    ? parseHexCode(entity, 3)
+                    : parseDecimalCode(entity, 2);
 
             decodeResult =
                 decodeCode > 0x10ffff ||
