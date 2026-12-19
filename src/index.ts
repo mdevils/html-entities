@@ -156,12 +156,16 @@ export function decode(
         return '';
     }
 
+    const str = typeof text === 'string' ? text : String(text);
+
+    if (str.indexOf('&') === -1) {
+        return str;
+    }
+
     const decodeRegExp = decodeRegExps[level][scope];
     const references = allNamedReferences[level].entities;
     const isAttribute = scope === 'attribute';
     const isStrict = scope === 'strict';
 
-    return String.prototype.replace.call(text, decodeRegExp, (entity) =>
-        getDecodedEntity(entity, references, isAttribute, isStrict)
-    );
+    return str.replace(decodeRegExp, (entity) => getDecodedEntity(entity, references, isAttribute, isStrict));
 }
