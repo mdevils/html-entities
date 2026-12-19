@@ -161,5 +161,7 @@ export function decode(
     const isAttribute = scope === 'attribute';
     const isStrict = scope === 'strict';
 
-    return text.replace(decodeRegExp, (entity) => getDecodedEntity(entity, references, isAttribute, isStrict));
+    return String.prototype.replace.call(text, decodeRegExp, (entity) =>
+        getDecodedEntity(entity, references, isAttribute, isStrict)
+    );
 }

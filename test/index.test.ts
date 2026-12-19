@@ -134,6 +134,9 @@ describe('lib', () => {
         it('should handle empty string', () => {
             expect(decode('')).toEqual('');
         });
+        it('should handle numbers (backwards compatibility)', () => {
+            expect(decode(1 as unknown as string)).toEqual('1');
+        });
         it('should handle single ampersand', () => {
             expect(decode('&')).toEqual('&');
         });
