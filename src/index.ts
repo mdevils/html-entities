@@ -125,7 +125,7 @@ function getDecodedEntity(
                     : parseInt(entity.substr(2));
 
             decodeResult =
-                decodeCode >= 0x10ffff ||
+                decodeCode > 0x10ffff ||
                 (decodeCode >= 0xd800 && decodeCode <= 0xdfff)
                     ? outOfBoundsChar
                     : decodeCode > 65535

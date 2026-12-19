@@ -143,6 +143,10 @@ describe('lib', () => {
         it('should handle invalid numeric entities', () => {
             expect(decode('&#2013266066;')).toEqual(String.fromCharCode(65533));
         });
+        it('should decode the maximum valid code point', () => {
+            expect(decode('&#1114111;')).toEqual(String.fromCodePoint(0x10ffff));
+            expect(decode('&#x10FFFF;')).toEqual(String.fromCodePoint(0x10ffff));
+        });
         it('should replace surrogate numeric entities with the replacement character', () => {
             // Per the WHATWG spec, a numeric character reference to a surrogate
             // code point (U+D800..U+DFFF) must become U+FFFD, not a lone surrogate.
