@@ -10,7 +10,6 @@ Fast and lightweight HTML entities library for all HTML standards (HTML5, HTML4,
 ## Features
 
 - 🚀 **Fast performance** - optimized for speed (see [benchmarks](#performance-comparison))
-- 📦 **Lightweight** - small package size (132 kB, see [comparison](#package-size-comparison))
 - 🔄 **Standards compliant** - supports HTML5, HTML4, and XML entities
 - 📄 **Type safe** - includes TypeScript and Flow types
 - 🔌 **ESM** - published as a native ES module
