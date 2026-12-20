@@ -1,6 +1,8 @@
 import {bodyRegExps, namedReferences} from './named-references.js';
 import {numericUnicodeMap} from './numeric-unicode-map.js';
 import {fromCodePoint, getCodePoint} from './surrogate-pairs.js';
+import {trieData} from './trie-data.js';
+import {loadTrie, longestMatch, type Trie} from './trie.js';
 
 const allNamedReferences = {
     ...namedReferences,
@@ -138,6 +140,49 @@ function parseHexCode(str: string, start: number): number {
     return hasDigits ? code : NaN;
 }
 
+/** Same as `parseDecimalCode`, but also returns the index right after the last consumed digit. */
+function scanDecimalCode(str: string, start: number): [code: number, end: number] {
+    let code = 0;
+    let i = start;
+    for (; i < str.length; i++) {
+        const digit = str.charCodeAt(i) - 48;
+        if (digit < 0 || digit > 9) {
+            break;
+        }
+        code = code * 10 + digit;
+    }
+    return [i === start ? NaN : code, i];
+}
+
+/** Same as `parseHexCode`, but also returns the index right after the last consumed digit. */
+function scanHexCode(str: string, start: number): [code: number, end: number] {
+    let code = 0;
+    let i = start;
+    for (; i < str.length; i++) {
+        const charCode = str.charCodeAt(i);
+        let digit;
+        if (charCode >= 48 && charCode <= 57) {
+            digit = charCode - 48;
+        } else if (charCode >= 97 && charCode <= 102) {
+            digit = charCode - 87;
+        } else if (charCode >= 65 && charCode <= 70) {
+            digit = charCode - 55;
+        } else {
+            break;
+        }
+        code = code * 16 + digit;
+    }
+    return [i === start ? NaN : code, i];
+}
+
+function codePointToChar(code: number): string {
+    return code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+        ? outOfBoundsChar
+        : code > 65535
+        ? fromCodePoint(code)
+        : fromCharCode(numericUnicodeMap[code] || code);
+}
+
 function getDecodedEntity(
     entity: string,
     references: Record<string, string>,
@@ -161,16 +206,73 @@ function getDecodedEntity(
                     ? parseHexCode(entity, 3)
                     : parseDecimalCode(entity, 2);
 
-            decodeResult =
-                decodeCode > 0x10ffff ||
-                (decodeCode >= 0xd800 && decodeCode <= 0xdfff)
-                    ? outOfBoundsChar
-                    : decodeCode > 65535
-                    ? fromCodePoint(decodeCode)
-                    : fromCharCode(numericUnicodeMap[decodeCode] || decodeCode);
+            decodeResult = codePointToChar(decodeCode);
         }
     }
     return decodeResult;
+}
+
+/**
+ * Named-entity tries, one per level, loaded once from precomputed data at module load
+ * (`'all'` reuses the `html5` trie). The tries themselves are never built at runtime: see
+ * `tools/process-trie.ts` and `trie.ts`'s `loadTrie`.
+ */
+const namedReferenceTries: Record<Level, Trie> = (() => {
+    const loadedByReferences = new Map<Record<string, string>, Trie>();
+    const result = {} as Record<Level, Trie>;
+    for (const level of Object.keys(allNamedReferences) as Level[]) {
+        const references = allNamedReferences[level].entities;
+        let trie = loadedByReferences.get(references);
+        if (!trie) {
+            trie = loadTrie(trieData[level === 'all' ? 'html5' : level], references);
+            loadedByReferences.set(references, trie);
+        }
+        result[level] = trie;
+    }
+    return result;
+})();
+
+/**
+ * Decodes `str` (known to contain at least one `&`) for `scope: 'body'`: a single left-to-right
+ * scan that looks up named entities in a trie and parses numeric ones in place, instead of
+ * `String.replace` with a regex and a per-match callback.
+ */
+function decodeBody(str: string, trie: Trie): string {
+    const len = str.length;
+    let result = '';
+    let pos = 0;
+    for (;;) {
+        const amp = str.indexOf('&', pos);
+        if (amp === -1) {
+            return result + str.slice(pos);
+        }
+        if (amp > pos) {
+            result += str.slice(pos, amp);
+        }
+        const next = amp + 1;
+        if (str.charCodeAt(next) === 35 /* '#' */) {
+            const afterHash = next + 1;
+            const secondCharCode = str.charCodeAt(afterHash);
+            const isHex = secondCharCode === 120 /* 'x' */ || secondCharCode === 88; /* 'X' */
+            const [code, end] = isHex ? scanHexCode(str, afterHash + 1) : scanDecimalCode(str, afterHash);
+            if (isNaN(code)) {
+                result += '&';
+                pos = next;
+                continue;
+            }
+            result += codePointToChar(code);
+            pos = end < len && str.charCodeAt(end) === 59 /* ';' */ ? end + 1 : end;
+            continue;
+        }
+        const match = longestMatch(trie, str, next);
+        if (match) {
+            result += match.value;
+            pos = next + match.length;
+        } else {
+            result += '&';
+            pos = next;
+        }
+    }
 }
 
 /** Decodes a single entity */
@@ -199,8 +301,12 @@ export function decode(
         return str;
     }
 
-    const decodeRegExp = decodeRegExps[level][scope];
+    if (scope === 'body') {
+        return decodeBody(str, namedReferenceTries[level]);
+    }
+
     const references = allNamedReferences[level].entities;
+    const decodeRegExp = decodeRegExps[level][scope];
     const isAttribute = scope === 'attribute';
     const isStrict = scope === 'strict';
 

@@ -224,6 +224,52 @@ describe('lib', () => {
                 expect(decode('&rang;', {level: 'html4'})).toEqual('\u232A');
             });
         });
+        describe('body scope trie matching', () => {
+            it('should stop at the longest known entity name and leave the rest as literal text', () => {
+                expect(decode('&uumlber')).toEqual('über');
+                expect(decode('&notinva;')).toEqual('\u2209');
+                expect(decode('&notin;va')).toEqual('\u2209va');
+                expect(decode('&notinvaZZZ')).toEqual('\u00ACinvaZZZ');
+            });
+            it('should find the longest match for every entity name that is a prefix of another one', () => {
+                const names = Object.keys(namedReferences.html5.entities);
+                const nameSet = new Set(names);
+                let prefixPairs = 0;
+                for (const longer of names) {
+                    const bareLonger = longer.endsWith(';') ? longer.slice(0, -1) : longer;
+                    for (let len = 2; len < bareLonger.length; len++) {
+                        const shorter = bareLonger.slice(0, len);
+                        if (nameSet.has(shorter) || nameSet.has(shorter + ';')) {
+                            prefixPairs++;
+                            expect(decode(bareLonger + 'ZZZ')).toEqual(
+                                decode(bareLonger) + 'ZZZ'
+                            );
+                        }
+                    }
+                }
+                expect(prefixPairs).toBeGreaterThan(0);
+            });
+            // Only meaningful once, against src directly: compiled dist output runs the same
+            // logic, and is otherwise covered by the regular test:dist runs.
+            (process.env.TEST_DIST ? it.skip : it)(
+                'should decode correctly without Node\'s Buffer (the portable trie-data decoder used by browser bundles)',
+                () => {
+                    const originalBuffer = (globalThis as {Buffer?: unknown}).Buffer;
+                    (globalThis as {Buffer?: unknown}).Buffer = undefined;
+                    jest.resetModules();
+                    try {
+                        // eslint-disable-next-line @typescript-eslint/no-require-imports
+                        const freshDecode = (require('../src/index') as typeof HtmlEntities).decode;
+                        expect(freshDecode('&amp; &uumlber &notinva;')).toEqual('& über ∉');
+                        expect(freshDecode('&copy;', {level: 'html4'})).toEqual('©');
+                        expect(freshDecode('&lt;', {level: 'xml'})).toEqual('<');
+                    } finally {
+                        (globalThis as {Buffer?: unknown}).Buffer = originalBuffer;
+                        jest.resetModules();
+                    }
+                }
+            );
+        });
     });
 
     describe('decodeEntity()', () => {
