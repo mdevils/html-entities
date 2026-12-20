@@ -5,7 +5,7 @@
 [![Types](https://img.shields.io/npm/types/html-entities.svg)](https://www.npmjs.com/package/html-entities)
 [![Bundle size](https://img.shields.io/bundlephobia/minzip/html-entities)](https://bundlephobia.com/package/html-entities)
 
-Fast and lightweight HTML entities library for all HTML standards (HTML5, HTML4, XML).
+Fast HTML entities library for all HTML standards (HTML5, HTML4, XML).
 
 ## Features
 
