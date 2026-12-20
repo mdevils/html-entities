@@ -127,14 +127,6 @@ decodeEntity('&copy;', { level: 'xml' });
 - `html4` - Uses HTML4 named references
 - `xml` - Uses XML named references
 
-## Package Size Comparison
-
-| Library | Size |
-|---------|------|
-| **html-entities** | 132 kB |
-| he | 124 kB |
-| entities | 540 kB |
-
 ## Performance Comparison
 
 Results from benchmarks using `benchmark.js`. This library's results are marked with `*`.
