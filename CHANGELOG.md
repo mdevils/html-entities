@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.6.1](https://github.com/mdevils/html-entities/compare/v2.6.0...v2.6.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* avoid failing on numbers in decode(), fixes [#97](https://github.com/mdevils/html-entities/issues/97) ([#105](https://github.com/mdevils/html-entities/issues/105)) ([f84a0fc](https://github.com/mdevils/html-entities/commit/f84a0fcd894649639b534eebdfe37c8ffdae9bb9))
+* decode HTML5 lang and rang to mathematical angle brackets ([b13e756](https://github.com/mdevils/html-entities/commit/b13e756d76f1b63be75486cbf5979c55183bb431))
+* decode numeric references to surrogate code points as U+FFFD ([#102](https://github.com/mdevils/html-entities/issues/102)) ([1b73ea4](https://github.com/mdevils/html-entities/commit/1b73ea4f678b59e0cedc15bd8e6ae9b5eb4bff81)), closes [#xD800](https://github.com/mdevils/html-entities/issues/xD800)
+* **decode:** decode the maximum valid code point (U+10FFFF) ([#104](https://github.com/mdevils/html-entities/issues/104)) ([ae29833](https://github.com/mdevils/html-entities/commit/ae298333032992f611d7d68a8b73713a2edd574c)), closes [#102](https://github.com/mdevils/html-entities/issues/102)
+
 ## [2.6.0](https://github.com/mdevils/html-entities/compare/v2.5.6...v2.6.0) (2025-03-30)
 
 
