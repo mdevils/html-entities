@@ -281,7 +281,7 @@ section('Common', () => {
     benchmark(
         'Initialization / Load speed',
         createRequireTests({
-            'html-entities': '../dist/commonjs/index.js',
+            'html-entities': '../dist/index.js',
             entities: 'entities',
             he: 'he'
         })

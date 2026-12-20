@@ -32,9 +32,7 @@ describe('lib', () => {
     let {encode, decode, decodeEntity} = {} as typeof HtmlEntities;
     beforeAll(async () => {
         if (process.env.TEST_DIST === 'esm') {
-            ({encode, decode, decodeEntity} = await import('../dist/esm/index.js'));
-        } else if (process.env.TEST_DIST === 'commonjs') {
-            ({encode, decode, decodeEntity} = require('../dist/commonjs/index.js'));
+            ({encode, decode, decodeEntity} = await import('../dist/index.js'));
         } else {
             ({encode, decode, decodeEntity} = await import('../src/index.js'));
         }
@@ -42,11 +40,7 @@ describe('lib', () => {
     if (process.env.TEST_DIST) {
         describe(`dist check (${process.env.TEST_DIST})`, () => {
             it(`should check if module type is set correctly ${process.env.TEST_DIST}`, async () => {
-                if (process.env.TEST_DIST === 'esm') {
-                    await import('../dist/esm/index.js');
-                } else if (process.env.TEST_DIST === 'commonjs') {
-                    require('../dist/commonjs/index.js');
-                }
+                await import('../dist/index.js');
             });
             it('should check integration app/package of the type', async () => {
                 const appPath = `test/test-apps/${process.env.TEST_DIST}`;

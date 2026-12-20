@@ -1,3 +1,4 @@
+// The real build config for the published (ESM-only) package.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -5,6 +6,6 @@
     "target": "esnext",
     "declaration": true,
     "skipLibCheck": true,
-    "outDir": "./dist/esm"
+    "outDir": "./dist"
   },
 }

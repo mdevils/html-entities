@@ -1,8 +1,10 @@
+// Not used to build the published package (see tsconfig.esm.json for that): this is ts-jest's
+// transform config for plain `npm test`, which needs CommonJS output to run without Jest's
+// experimental ESM support.
 {
   "compilerOptions": {
     "target": "es5",
     "module": "commonjs",
-    "outDir": "./dist/commonjs",
     "strict": true,
     "sourceMap": true
   },
