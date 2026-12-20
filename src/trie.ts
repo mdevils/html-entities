@@ -63,15 +63,10 @@ declare const Buffer: undefined | {from(str: string, encoding: 'base64'): ArrayL
  * Decodes a standard base64 string into bytes. Prefers Node's native (much faster) decoder when
  * available, and otherwise falls back to a portable, dependency-free implementation that works
  * identically in a browser bundle (no `atob`/`Buffer` assumed).
- *
- * `Buffer.from` can return a view into Node's shared internal pool at an arbitrary (not
- * necessarily 2-byte-aligned) offset, so its result is always copied into a fresh,
- * zero-offset `Uint8Array` via the typed-array-from-array-like constructor form before use -
- * `decodeUint16Array` below relies on that alignment to build a `Uint16Array` view directly.
  */
-function decodeBase64(str: string): Uint8Array {
+function decodeBase64(str: string): ArrayLike<number> {
     if (typeof Buffer !== 'undefined') {
-        return new Uint8Array(Buffer.from(str, 'base64'));
+        return Buffer.from(str, 'base64');
     }
     let len = str.length;
     while (len > 0 && str.charCodeAt(len - 1) === 61 /* '=' */) {
@@ -95,9 +90,18 @@ function decodeBase64(str: string): Uint8Array {
     return bytes;
 }
 
+/**
+ * Reconstructs a `Uint16Array` from `tools/process-trie.ts`'s `toBase64`: bytes are stored as
+ * low/high *planes* (every value's low byte, then every value's high byte) rather than
+ * interleaved per value, so each value is reassembled from `bytes[i]` and `bytes[length + i]`.
+ */
 function decodeUint16Array(base64: string, length: number): Uint16Array {
     const bytes = decodeBase64(base64);
-    return new Uint16Array(bytes.buffer, bytes.byteOffset, length);
+    const result = new Uint16Array(length);
+    for (let i = 0; i < length; i++) {
+        result[i] = bytes[i] | (bytes[length + i] << 8);
+    }
+    return result;
 }
 
 /** Reconstructs a `Trie` from precomputed `TrieLevelData`, without rebuilding it from scratch. */
