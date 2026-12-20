@@ -215,6 +215,14 @@ describe('lib', () => {
                     expect(decode(entity)).toEqual(value);
                 }
             });
+            it('should decode HTML5 lang and rang to the mathematical angle brackets', () => {
+                expect(decode('&lang;')).toEqual('\u27E8');
+                expect(decode('&rang;')).toEqual('\u27E9');
+                expect(decode('&lang;', {level: 'html5'})).toEqual('\u27E8');
+                expect(decode('&rang;', {level: 'html5'})).toEqual('\u27E9');
+                expect(decode('&lang;', {level: 'html4'})).toEqual('\u2329');
+                expect(decode('&rang;', {level: 'html4'})).toEqual('\u232A');
+            });
         });
     });
 
@@ -248,6 +256,10 @@ describe('lib', () => {
             expect(decodeEntity('&amp;')).toEqual('&');
             expect(decodeEntity('&amp')).toEqual('&');
             expect(decodeEntity('&amp=')).toEqual('&amp=');
+        });
+        it('should decode HTML5 lang and rang entities', () => {
+            expect(decodeEntity('&lang;')).toEqual('\u27E8');
+            expect(decodeEntity('&rang;')).toEqual('\u27E9');
         });
         it('should decode emoji', () => {
             expect(decodeEntity('&#128514;')).toEqual('😂');

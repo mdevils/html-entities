@@ -33,15 +33,31 @@ for (const [level, entityInfos] of getObjectEntries(namedReferences)) {
     const conflictingBodyRegExpNamedReferences: string[] = [];
     const bodyRegExpNamedReferences: string[] = [];
     const entities: string[] = Object.keys(entityInfos);
+    const previousCharacters = (entity: string) => {
+        for (const previousLevel of ['xml', 'html4', 'html5'] as const) {
+            if (previousLevel === level) {
+                break;
+            }
+            const previous = entitiesByLevel[previousLevel]?.[entity];
+            if (previous !== undefined) {
+                return previous;
+            }
+        }
+        return undefined;
+    };
+    const isRedefined = (entity: string, characters: string) => {
+        const previous = previousCharacters(entity);
+        return previous !== undefined && previous !== characters;
+    };
     const strictEntities = new Map(
         Object.entries(entityInfos)
-            .filter(([entity]) => !processedEntities.has(entity))
+            .filter(([entity, {characters}]) => !processedEntities.has(entity) || isRedefined(entity, characters))
             .map(([entity, {characters}]): readonly [string, string] => [entity.replace(/^&|;$/g, ''), characters])
     );
     entitiesByLevel[level] = {};
     const optionalEntities = new Map<string, string>();
     for (const [entity, {characters}] of getObjectEntries(entityInfos)) {
-        if (level !== 'xml' && !processedEntities.has(entity)) {
+        if (level !== 'xml' && (!processedEntities.has(entity) || isRedefined(entity, characters))) {
             processedEntities.add(entity);
             if (!entity.endsWith(';')) {
                 const entityName = entity.slice(1);
@@ -105,7 +121,7 @@ function generateNamedReferences(input: string, prev?: GeneratedReferences): Gen
         isOptionalBlock = true;
     }
     return prev ? 
-        {entities: {...entities, ...prev.entities}, characters: {...characters, ...prev.characters}} :
+        {entities: {...prev.entities, ...entities}, characters: {...characters, ...prev.characters}} :
         {entities, characters};
 }
 
