@@ -206,7 +206,9 @@ function getDecodedEntity(
                     ? parseHexCode(entity, 3)
                     : parseDecimalCode(entity, 2);
 
-            decodeResult = codePointToChar(decodeCode);
+            if (!isNaN(decodeCode)) {
+                decodeResult = codePointToChar(decodeCode);
+            }
         }
     }
     return decodeResult;
@@ -282,6 +284,9 @@ export function decodeEntity(
 ): string {
     if (!entity) {
         return '';
+    }
+    if (entity[0] !== '&') {
+        return entity;
     }
     return getDecodedEntity(entity, allNamedReferences[level].entities, false, false);
 }
