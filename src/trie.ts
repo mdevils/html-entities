@@ -21,9 +21,9 @@ export interface Trie {
 export interface TrieLevelData {
     /** Length of `base`/`check`/`values`. */
     size: number;
-    /** Base64 of `base`'s raw bytes, packed as Uint16 (trie indices never need more). */
+    /** Base64 of `base`'s raw bytes, packed as little-endian Uint16 (trie indices never need more). */
     base: string;
-    /** Base64 of `check`'s raw bytes, packed as Uint16 (trie indices never need more). */
+    /** Base64 of `check`'s raw bytes, packed as little-endian Uint16 (trie indices never need more). */
     check: string;
     /**
      * Base36 array indices (one per key of the level's `entities` object, in the same order),
@@ -95,8 +95,19 @@ function decodeBase64(str: string): Uint8Array {
     return bytes;
 }
 
+// The byte order in which a `Uint16Array` view reads the bytes depends on the platform.
+const isLittleEndian = new Uint16Array(new Uint8Array([1, 0]).buffer, 0, 1)[0] === 1;
+
 function decodeUint16Array(base64: string, length: number): Uint16Array {
     const bytes = decodeBase64(base64);
+    if (!isLittleEndian) {
+        // the data is packed as little-endian
+        for (let i = 0; i < bytes.length; i += 2) {
+            const low = bytes[i];
+            bytes[i] = bytes[i + 1];
+            bytes[i + 1] = low;
+        }
+    }
     return new Uint16Array(bytes.buffer, bytes.byteOffset, length);
 }
 

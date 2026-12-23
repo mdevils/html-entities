@@ -249,6 +249,28 @@ describe('lib', () => {
                 }
                 expect(prefixPairs).toBeGreaterThan(0);
             });
+            (process.env.TEST_DIST ? it.skip : it)('should decode correctly on big-endian platforms', () => {
+                const originalUint16Array = globalThis.Uint16Array;
+                // Emulates the platform byte order for views over existing buffers.
+                globalThis.Uint16Array = function (source: number | ArrayBuffer, byteOffset = 0, length = 0) {
+                    if (typeof source === 'number') {
+                        return new originalUint16Array(source);
+                    }
+                    const view = new DataView(source, byteOffset);
+                    return originalUint16Array.from({length}, (_, i) => view.getUint16(i * 2, false));
+                } as unknown as typeof Uint16Array;
+                jest.resetModules();
+                try {
+                    // eslint-disable-next-line @typescript-eslint/no-require-imports
+                    const freshDecode = (require('../src/index') as typeof HtmlEntities).decode;
+                    expect(freshDecode('&amp; &uumlber &notinva;')).toEqual('& über ∉');
+                    expect(freshDecode('&copy;', {level: 'html4'})).toEqual('©');
+                    expect(freshDecode('&lt;', {level: 'xml', scope: 'body'})).toEqual('<');
+                } finally {
+                    globalThis.Uint16Array = originalUint16Array;
+                    jest.resetModules();
+                }
+            });
             // Only meaningful once, against src directly: compiled dist output runs the same
             // logic, and is otherwise covered by the regular test:dist runs.
             (process.env.TEST_DIST ? it.skip : it)(
