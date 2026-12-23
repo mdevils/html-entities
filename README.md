@@ -101,7 +101,7 @@ decode('&copy;', { level: 'xml' });
 
 ##### `scope`
 - `body` (default) - Emulates browser behavior when parsing tag bodies: entities without semicolon are also replaced
-- `attribute` - Emulates browser behavior when parsing tag attributes: entities without semicolon are replaced when not followed by `=`
+- `attribute` - Emulates browser behavior when parsing tag attributes: entities without semicolon are also replaced, except named entities followed by `=`
 - `strict` - Ignores entities without semicolon
 
 ### decodeEntity(text, options)
