@@ -175,19 +175,23 @@ function scanHexCode(str: string, start: number): [code: number, end: number] {
     return [i === start ? NaN : code, i];
 }
 
-function codePointToChar(code: number): string {
+/** The Windows-1252 remapping of C1 control codes is specific to HTML: XML decodes them as is. */
+const xmlNumericUnicodeMap: Record<number, number> = {0: numericUnicodeMap[0]};
+
+function codePointToChar(code: number, isXml: boolean): string {
     return code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
         ? outOfBoundsChar
         : code > 65535
         ? fromCodePoint(code)
-        : fromCharCode(numericUnicodeMap[code] || code);
+        : fromCharCode((isXml ? xmlNumericUnicodeMap : numericUnicodeMap)[code] || code);
 }
 
 function getDecodedEntity(
     entity: string,
     references: Record<string, string>,
     isAttribute: boolean,
-    isStrict: boolean
+    isStrict: boolean,
+    isXml: boolean
 ): string {
     let decodeResult = entity;
     const decodeEntityLastChar = entity[entity.length - 1];
@@ -206,7 +210,7 @@ function getDecodedEntity(
                     ? parseHexCode(entity, 3)
                     : parseDecimalCode(entity, 2);
 
-            decodeResult = codePointToChar(decodeCode);
+            decodeResult = codePointToChar(decodeCode, isXml);
         }
     }
     return decodeResult;
@@ -237,7 +241,7 @@ const namedReferenceTries: Record<Level, Trie> = (() => {
  * scan that looks up named entities in a trie and parses numeric ones in place, instead of
  * `String.replace` with a regex and a per-match callback.
  */
-function decodeBody(str: string, trie: Trie): string {
+function decodeBody(str: string, trie: Trie, isXml: boolean): string {
     const len = str.length;
     let result = '';
     let pos = 0;
@@ -260,7 +264,7 @@ function decodeBody(str: string, trie: Trie): string {
                 pos = next;
                 continue;
             }
-            result += codePointToChar(code);
+            result += codePointToChar(code, isXml);
             pos = end < len && str.charCodeAt(end) === 59 /* ';' */ ? end + 1 : end;
             continue;
         }
@@ -283,7 +287,7 @@ export function decodeEntity(
     if (!entity) {
         return '';
     }
-    return getDecodedEntity(entity, allNamedReferences[level].entities, false, false);
+    return getDecodedEntity(entity, allNamedReferences[level].entities, false, false, level === 'xml');
 }
 
 /** Decodes all entities in the text */
@@ -301,8 +305,10 @@ export function decode(
         return str;
     }
 
+    const isXml = level === 'xml';
+
     if (scope === 'body') {
-        return decodeBody(str, namedReferenceTries[level]);
+        return decodeBody(str, namedReferenceTries[level], isXml);
     }
 
     const references = allNamedReferences[level].entities;
@@ -310,5 +316,5 @@ export function decode(
     const isAttribute = scope === 'attribute';
     const isStrict = scope === 'strict';
 
-    return str.replace(decodeRegExp, (entity) => getDecodedEntity(entity, references, isAttribute, isStrict));
+    return str.replace(decodeRegExp, (entity) => getDecodedEntity(entity, references, isAttribute, isStrict, isXml));
 }
