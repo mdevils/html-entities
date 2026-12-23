@@ -112,6 +112,20 @@ describe('lib', () => {
                 );
             });
         });
+        describe('bugs', () => {
+            it('should not encode characters with HTML4 references redefined in HTML5', () => {
+                expect(encode('\u2329\u232A', {mode: 'nonAscii', level: 'html4'})).toEqual('&lang;&rang;');
+                expect(encode('\u2329\u232A', {mode: 'nonAscii', level: 'html5'})).toEqual('&#9001;&#9002;');
+                expect(encode('\u27E8\u27E9', {mode: 'nonAscii', level: 'html5'})).toEqual('&langle;&rangle;');
+            });
+            it('should encode with references which are decoded to the same character', () => {
+                for (const level of ['xml', 'html4', 'html5'] as const) {
+                    for (const [character, entity] of Object.entries(namedReferences[level].characters)) {
+                        expect(decode(entity, {level})).toEqual(character);
+                    }
+                }
+            });
+        });
         describe('numeric', () => {
             it('should use specified numeric style', () => {
                 expect(
