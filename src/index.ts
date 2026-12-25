@@ -69,7 +69,7 @@ const defaultDecodeOptions: DecodeOptions = {
 };
 
 const strict = /&(?:#\d+|#[xX][\da-fA-F]+|[0-9a-zA-Z]+);/g;
-const attribute = /&(?:#\d+|#[xX][\da-fA-F]+|[0-9a-zA-Z]+)[;=]?/g;
+const attribute = /&(?:#\d+;?|#[xX][\da-fA-F]+;?|[0-9a-zA-Z]+[;=]?)/g;
 
 const baseDecodeRegExps: Record<Exclude<Level, 'all'>, Record<DecodeScope, RegExp>> = {
     xml: {
