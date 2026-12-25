@@ -204,6 +204,17 @@ describe('lib', () => {
         it('should decode numeric entities without semicolon', () => {
             expect(decode('&#34C&#34')).toEqual('"C"');
         });
+        it('should not map C1 control references to Windows-1252 characters in XML', () => {
+            for (const scope of ['strict', 'body', 'attribute'] as const) {
+                expect(decode('&#128;&#x85;&#x9F;', {level: 'xml', scope})).toEqual('\x80\x85\x9F');
+                expect(decode('&#128;&#x85;&#x9F;', {level: 'html4', scope})).toEqual('€…Ÿ');
+                expect(decode('&#128;&#x85;&#x9F;', {level: 'html5', scope})).toEqual('€…Ÿ');
+                expect(decode('&#0;', {level: 'xml', scope})).toEqual('\uFFFD');
+            }
+            expect(decode(encode('\x85', {level: 'xml', mode: 'nonAscii'}), {level: 'xml'})).toEqual('\x85');
+            expect(decodeEntity('&#x85;', {level: 'xml'})).toEqual('\x85');
+            expect(decodeEntity('&#x85;')).toEqual('…');
+        });
         it('should decode incomplete named entities followed by alphanumeric characters', () => {
             expect(decode('&uumlber')).toEqual('über');
         });

@@ -138,11 +138,23 @@ function parseHexCode(str: string, start: number): number {
     return hasDigits ? code : NaN;
 }
 
+/** The Windows-1252 remapping of C1 control codes is specific to HTML: XML decodes them as is. */
+const xmlNumericUnicodeMap: Record<number, number> = {0: numericUnicodeMap[0]};
+
+function codePointToChar(code: number, isXml: boolean): string {
+    return code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+        ? outOfBoundsChar
+        : code > 65535
+        ? fromCodePoint(code)
+        : fromCharCode((isXml ? xmlNumericUnicodeMap : numericUnicodeMap)[code] || code);
+}
+
 function getDecodedEntity(
     entity: string,
     references: Record<string, string>,
     isAttribute: boolean,
-    isStrict: boolean
+    isStrict: boolean,
+    isXml: boolean
 ): string {
     let decodeResult = entity;
     const decodeEntityLastChar = entity[entity.length - 1];
@@ -162,13 +174,7 @@ function getDecodedEntity(
                     : parseDecimalCode(entity, 2);
 
             if (!isNaN(decodeCode)) {
-                decodeResult =
-                    decodeCode > 0x10ffff ||
-                    (decodeCode >= 0xd800 && decodeCode <= 0xdfff)
-                        ? outOfBoundsChar
-                        : decodeCode > 65535
-                        ? fromCodePoint(decodeCode)
-                        : fromCharCode(numericUnicodeMap[decodeCode] || decodeCode);
+                decodeResult = codePointToChar(decodeCode, isXml);
             }
         }
     }
@@ -186,7 +192,7 @@ export function decodeEntity(
     if (entity[0] !== '&') {
         return entity;
     }
-    return getDecodedEntity(entity, allNamedReferences[level].entities, false, false);
+    return getDecodedEntity(entity, allNamedReferences[level].entities, false, false, level === 'xml');
 }
 
 /** Decodes all entities in the text */
@@ -208,6 +214,7 @@ export function decode(
     const references = allNamedReferences[level].entities;
     const isAttribute = scope === 'attribute';
     const isStrict = scope === 'strict';
+    const isXml = level === 'xml';
 
-    return str.replace(decodeRegExp, (entity) => getDecodedEntity(entity, references, isAttribute, isStrict));
+    return str.replace(decodeRegExp, (entity) => getDecodedEntity(entity, references, isAttribute, isStrict, isXml));
 }
