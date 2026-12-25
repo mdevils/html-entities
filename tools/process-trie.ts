@@ -131,8 +131,9 @@ function toBase64(values: Int32Array): string {
             throw new Error(`Trie value ${value} does not fit in a Uint16; widen the encoding in trie.ts/process-trie.ts`);
         }
     }
-    const packed = Uint16Array.from(values);
-    return Buffer.from(packed.buffer, packed.byteOffset, packed.byteLength).toString('base64');
+    const packed = Buffer.alloc(values.length * 2);
+    values.forEach((value, i) => packed.writeUInt16LE(value, i * 2));
+    return packed.toString('base64');
 }
 
 const levels = ['xml', 'html4', 'html5'] as const;
