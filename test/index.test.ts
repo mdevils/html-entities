@@ -222,6 +222,11 @@ describe('lib', () => {
                 expect(decode('&amp=123&lang=en&amp,&amp;', {scope: 'attribute'})).toEqual('&amp=123&lang=en&,&');
                 expect(decode('&amp=123', {scope: 'attribute'})).toEqual('&amp=123');
             });
+            it('should decode numeric entities without semicolon followed by = in attributes', () => {
+                expect(decode('&#38=1', {scope: 'attribute'})).toEqual('&=1');
+                expect(decode('&#x26=1', {scope: 'attribute'})).toEqual('&=1');
+                expect(decode('&#38;=1', {scope: 'attribute'})).toEqual('&=1');
+            });
         });
         describe('bugs', () => {
             it('should properly process html5 entitites those names start with html4 entity name - #77', () => {
