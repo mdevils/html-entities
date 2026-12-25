@@ -95,6 +95,14 @@ describe('lib', () => {
                     'a&NewLine;&lt;&gt;&quot;&apos;&amp;&copy;&#8710;&rx;&#128514;\0&#1;'
                 );
             });
+            it('should encode control characters except tab and line breaks in nonAsciiPrintable modes', () => {
+                for (const mode of ['nonAsciiPrintable', 'nonAsciiPrintableOnly'] as const) {
+                    expect(encode('\x08\x0b\x0c\x0e\x0f\x10\x11\x15\x16\x17\x1f\x7f', {mode})).toEqual(
+                        '&#8;&#11;&#12;&#14;&#15;&#16;&#17;&#21;&#22;&#23;&#31;&#127;'
+                    );
+                    expect(encode('\t\n\r ', {mode})).toEqual('\t\n\r ');
+                }
+            });
         });
         describe('level', () => {
             it('should encode according to the level', () => {
@@ -110,6 +118,20 @@ describe('lib', () => {
                 expect(encode('a\n<>"\'&©∆℞😂\0\x01', {mode: 'nonAsciiPrintable', level: 'xml'})).toEqual(
                     'a\n&lt;&gt;&quot;&apos;&amp;&#169;&#8710;&#8478;&#128514;\0&#1;'
                 );
+            });
+        });
+        describe('bugs', () => {
+            it('should not encode characters with HTML4 references redefined in HTML5', () => {
+                expect(encode('\u2329\u232A', {mode: 'nonAscii', level: 'html4'})).toEqual('&lang;&rang;');
+                expect(encode('\u2329\u232A', {mode: 'nonAscii', level: 'html5'})).toEqual('&#9001;&#9002;');
+                expect(encode('\u27E8\u27E9', {mode: 'nonAscii', level: 'html5'})).toEqual('&langle;&rangle;');
+            });
+            it('should encode with references which are decoded to the same character', () => {
+                for (const level of ['xml', 'html4', 'html5'] as const) {
+                    for (const [character, entity] of Object.entries(namedReferences[level].characters)) {
+                        expect(decode(entity, {level})).toEqual(character);
+                    }
+                }
             });
         });
         describe('numeric', () => {
@@ -219,6 +241,11 @@ describe('lib', () => {
                 expect(decode('&amp=123&lang=en&amp,&amp;', {scope: 'attribute'})).toEqual('&amp=123&lang=en&,&');
                 expect(decode('&amp=123', {scope: 'attribute'})).toEqual('&amp=123');
             });
+            it('should decode numeric entities without semicolon followed by = in attributes', () => {
+                expect(decode('&#38=1', {scope: 'attribute'})).toEqual('&=1');
+                expect(decode('&#x26=1', {scope: 'attribute'})).toEqual('&=1');
+                expect(decode('&#38;=1', {scope: 'attribute'})).toEqual('&=1');
+            });
         });
         describe('bugs', () => {
             it('should properly process html5 entitites those names start with html4 entity name - #77', () => {
@@ -259,6 +286,28 @@ describe('lib', () => {
                     }
                 }
                 expect(prefixPairs).toBeGreaterThan(0);
+            });
+            (process.env.TEST_DIST ? it.skip : it)('should decode correctly on big-endian platforms', () => {
+                const originalUint16Array = globalThis.Uint16Array;
+                // Emulates the platform byte order for views over existing buffers.
+                globalThis.Uint16Array = function (source: number | ArrayBuffer, byteOffset = 0, length = 0) {
+                    if (typeof source === 'number') {
+                        return new originalUint16Array(source);
+                    }
+                    const view = new DataView(source, byteOffset);
+                    return originalUint16Array.from({length}, (_, i) => view.getUint16(i * 2, false));
+                } as unknown as typeof Uint16Array;
+                jest.resetModules();
+                try {
+                    // eslint-disable-next-line @typescript-eslint/no-require-imports
+                    const freshDecode = (require('../src/index') as typeof HtmlEntities).decode;
+                    expect(freshDecode('&amp; &uumlber &notinva;')).toEqual('& über ∉');
+                    expect(freshDecode('&copy;', {level: 'html4'})).toEqual('©');
+                    expect(freshDecode('&lt;', {level: 'xml', scope: 'body'})).toEqual('<');
+                } finally {
+                    globalThis.Uint16Array = originalUint16Array;
+                    jest.resetModules();
+                }
             });
             // Only meaningful once, against src directly: compiled dist output runs the same
             // logic, and is otherwise covered by the regular test:dist runs.
@@ -302,6 +351,16 @@ describe('lib', () => {
         });
         it('should handle invalid numeric entities', () => {
             expect(decodeEntity('&#2013266066;')).toEqual(String.fromCharCode(65533));
+        });
+        it('should preserve numeric entities without digits', () => {
+            for (const entity of ['&#', '&#;', '&#x', '&#x;', '&#xyz;']) {
+                expect(decodeEntity(entity)).toEqual(entity);
+            }
+        });
+        it('should preserve text which is not an entity', () => {
+            for (const text of ['text', 'constructor', 'toString', '__proto__']) {
+                expect(decodeEntity(text)).toEqual(text);
+            }
         });
         it('should decode numeric entities without semicolon', () => {
             expect(decodeEntity('&#34')).toEqual('"');

@@ -26,9 +26,17 @@ function generateNamedReferences(input: string, prev?: GeneratedReferences): Gen
         }
         isOptionalBlock = true;
     }
-    return prev ? 
-        {entities: {...prev.entities, ...entities}, characters: {...characters, ...prev.characters}} :
-        {entities, characters};
+    if (!prev) {
+        return {entities, characters};
+    }
+    for (const character in prev.characters) {
+        const entity = prev.characters[character];
+        // skip references which were redefined to another character at this level
+        if (entities[entity] === undefined || entities[entity] === character) {
+            characters[character] = entity;
+        }
+    }
+    return {entities: {...prev.entities, ...entities}, characters};
 }
 
 export type NamedReferences = {
