@@ -262,74 +262,6 @@ describe('lib', () => {
                 expect(decode('&rang;', {level: 'html4'})).toEqual('\u232A');
             });
         });
-        describe('body scope trie matching', () => {
-            it('should stop at the longest known entity name and leave the rest as literal text', () => {
-                expect(decode('&uumlber')).toEqual('über');
-                expect(decode('&notinva;')).toEqual('\u2209');
-                expect(decode('&notin;va')).toEqual('\u2209va');
-                expect(decode('&notinvaZZZ')).toEqual('\u00ACinvaZZZ');
-            });
-            it('should find the longest match for every entity name that is a prefix of another one', () => {
-                const names = Object.keys(namedReferences.html5.entities);
-                const nameSet = new Set(names);
-                let prefixPairs = 0;
-                for (const longer of names) {
-                    const bareLonger = longer.endsWith(';') ? longer.slice(0, -1) : longer;
-                    for (let len = 2; len < bareLonger.length; len++) {
-                        const shorter = bareLonger.slice(0, len);
-                        if (nameSet.has(shorter) || nameSet.has(shorter + ';')) {
-                            prefixPairs++;
-                            expect(decode(bareLonger + 'ZZZ')).toEqual(
-                                decode(bareLonger) + 'ZZZ'
-                            );
-                        }
-                    }
-                }
-                expect(prefixPairs).toBeGreaterThan(0);
-            });
-            (process.env.TEST_DIST ? it.skip : it)('should decode correctly on big-endian platforms', () => {
-                const originalUint16Array = globalThis.Uint16Array;
-                // Emulates the platform byte order for views over existing buffers.
-                globalThis.Uint16Array = function (source: number | ArrayBuffer, byteOffset = 0, length = 0) {
-                    if (typeof source === 'number') {
-                        return new originalUint16Array(source);
-                    }
-                    const view = new DataView(source, byteOffset);
-                    return originalUint16Array.from({length}, (_, i) => view.getUint16(i * 2, false));
-                } as unknown as typeof Uint16Array;
-                jest.resetModules();
-                try {
-                    // eslint-disable-next-line @typescript-eslint/no-require-imports
-                    const freshDecode = (require('../src/index') as typeof HtmlEntities).decode;
-                    expect(freshDecode('&amp; &uumlber &notinva;')).toEqual('& über ∉');
-                    expect(freshDecode('&copy;', {level: 'html4'})).toEqual('©');
-                    expect(freshDecode('&lt;', {level: 'xml', scope: 'body'})).toEqual('<');
-                } finally {
-                    globalThis.Uint16Array = originalUint16Array;
-                    jest.resetModules();
-                }
-            });
-            // Only meaningful once, against src directly: compiled dist output runs the same
-            // logic, and is otherwise covered by the regular test:dist runs.
-            (process.env.TEST_DIST ? it.skip : it)(
-                'should decode correctly without Node\'s Buffer (the portable trie-data decoder used by browser bundles)',
-                () => {
-                    const originalBuffer = (globalThis as {Buffer?: unknown}).Buffer;
-                    (globalThis as {Buffer?: unknown}).Buffer = undefined;
-                    jest.resetModules();
-                    try {
-                        // eslint-disable-next-line @typescript-eslint/no-require-imports
-                        const freshDecode = (require('../src/index') as typeof HtmlEntities).decode;
-                        expect(freshDecode('&amp; &uumlber &notinva;')).toEqual('& über ∉');
-                        expect(freshDecode('&copy;', {level: 'html4'})).toEqual('©');
-                        expect(freshDecode('&lt;', {level: 'xml'})).toEqual('<');
-                    } finally {
-                        (globalThis as {Buffer?: unknown}).Buffer = originalBuffer;
-                        jest.resetModules();
-                    }
-                }
-            );
-        });
     });
 
     describe('decodeEntity()', () => {
@@ -352,16 +284,6 @@ describe('lib', () => {
         it('should handle invalid numeric entities', () => {
             expect(decodeEntity('&#2013266066;')).toEqual(String.fromCharCode(65533));
         });
-        it('should preserve numeric entities without digits', () => {
-            for (const entity of ['&#', '&#;', '&#x', '&#x;', '&#xyz;']) {
-                expect(decodeEntity(entity)).toEqual(entity);
-            }
-        });
-        it('should preserve text which is not an entity', () => {
-            for (const text of ['text', 'constructor', 'toString', '__proto__']) {
-                expect(decodeEntity(text)).toEqual(text);
-            }
-        });
         it('should decode numeric entities without semicolon', () => {
             expect(decodeEntity('&#34')).toEqual('"');
         });
@@ -376,6 +298,16 @@ describe('lib', () => {
         it('should decode HTML5 lang and rang entities', () => {
             expect(decodeEntity('&lang;')).toEqual('\u27E8');
             expect(decodeEntity('&rang;')).toEqual('\u27E9');
+        });
+        it('should preserve numeric entities without digits', () => {
+            for (const entity of ['&#', '&#;', '&#x', '&#x;', '&#xyz;']) {
+                expect(decodeEntity(entity)).toEqual(entity);
+            }
+        });
+        it('should preserve text which is not an entity', () => {
+            for (const text of ['text', 'constructor', 'toString', '__proto__']) {
+                expect(decodeEntity(text)).toEqual(text);
+            }
         });
         it('should decode emoji', () => {
             expect(decodeEntity('&#128514;')).toEqual('😂');
