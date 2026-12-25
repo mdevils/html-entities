@@ -341,6 +341,16 @@ describe('lib', () => {
         it('should handle invalid numeric entities', () => {
             expect(decodeEntity('&#2013266066;')).toEqual(String.fromCharCode(65533));
         });
+        it('should preserve numeric entities without digits', () => {
+            for (const entity of ['&#', '&#;', '&#x', '&#x;', '&#xyz;']) {
+                expect(decodeEntity(entity)).toEqual(entity);
+            }
+        });
+        it('should preserve text which is not an entity', () => {
+            for (const text of ['text', 'constructor', 'toString', '__proto__']) {
+                expect(decodeEntity(text)).toEqual(text);
+            }
+        });
         it('should decode numeric entities without semicolon', () => {
             expect(decodeEntity('&#34')).toEqual('"');
         });
