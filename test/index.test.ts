@@ -288,6 +288,16 @@ describe('lib', () => {
             expect(decodeEntity('&lang;')).toEqual('\u27E8');
             expect(decodeEntity('&rang;')).toEqual('\u27E9');
         });
+        it('should preserve numeric entities without digits', () => {
+            for (const entity of ['&#', '&#;', '&#x', '&#x;', '&#xyz;']) {
+                expect(decodeEntity(entity)).toEqual(entity);
+            }
+        });
+        it('should preserve text which is not an entity', () => {
+            for (const text of ['text', 'constructor', 'toString', '__proto__']) {
+                expect(decodeEntity(text)).toEqual(text);
+            }
+        });
         it('should decode emoji', () => {
             expect(decodeEntity('&#128514;')).toEqual('😂');
         });

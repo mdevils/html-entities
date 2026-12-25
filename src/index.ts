@@ -161,13 +161,15 @@ function getDecodedEntity(
                     ? parseHexCode(entity, 3)
                     : parseDecimalCode(entity, 2);
 
-            decodeResult =
-                decodeCode > 0x10ffff ||
-                (decodeCode >= 0xd800 && decodeCode <= 0xdfff)
-                    ? outOfBoundsChar
-                    : decodeCode > 65535
-                    ? fromCodePoint(decodeCode)
-                    : fromCharCode(numericUnicodeMap[decodeCode] || decodeCode);
+            if (!isNaN(decodeCode)) {
+                decodeResult =
+                    decodeCode > 0x10ffff ||
+                    (decodeCode >= 0xd800 && decodeCode <= 0xdfff)
+                        ? outOfBoundsChar
+                        : decodeCode > 65535
+                        ? fromCodePoint(decodeCode)
+                        : fromCharCode(numericUnicodeMap[decodeCode] || decodeCode);
+            }
         }
     }
     return decodeResult;
@@ -180,6 +182,9 @@ export function decodeEntity(
 ): string {
     if (!entity) {
         return '';
+    }
+    if (entity[0] !== '&') {
+        return entity;
     }
     return getDecodedEntity(entity, allNamedReferences[level].entities, false, false);
 }
