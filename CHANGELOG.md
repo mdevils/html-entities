@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.6.2](https://github.com/mdevils/html-entities/compare/v2.6.1...v2.6.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* avoid encoding U+2329 and U+232A as HTML5 lang and rang ([#118](https://github.com/mdevils/html-entities/issues/118)) ([32edc58](https://github.com/mdevils/html-entities/commit/32edc58e187165df583b48b0ff2f7a735ec6a709))
+* decode C1 control references as is in XML ([#122](https://github.com/mdevils/html-entities/issues/122)) ([7f1ad0d](https://github.com/mdevils/html-entities/commit/7f1ad0d2cbd288627c2777cc0185611680f7e4fc))
+* decode numeric entities followed by = in attribute scope ([#120](https://github.com/mdevils/html-entities/issues/120)) ([ba44962](https://github.com/mdevils/html-entities/commit/ba449622d2d5d0785c932594cd328ac024965645))
+* encode all control characters in nonAsciiPrintable modes ([#123](https://github.com/mdevils/html-entities/issues/123)) ([0b20dfa](https://github.com/mdevils/html-entities/commit/0b20dfa8e4e2babdfec392fdb7568672a705658d))
+* preserve unknown entities in decodeEntity() ([#121](https://github.com/mdevils/html-entities/issues/121)) ([dbd5524](https://github.com/mdevils/html-entities/commit/dbd5524fea59c107bfbe0ec173d899dab91a58af))
+* use es2015 target to avoid inlined __assign helper ([#117](https://github.com/mdevils/html-entities/issues/117)) ([a380206](https://github.com/mdevils/html-entities/commit/a380206375c0a1ae4b5a596d1c9299fbeab7001c))
+
 ### [2.6.1](https://github.com/mdevils/html-entities/compare/v2.6.0...v2.6.1) (2026-12-20)
 
 
