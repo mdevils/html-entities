@@ -95,6 +95,14 @@ describe('lib', () => {
                     'a&NewLine;&lt;&gt;&quot;&apos;&amp;&copy;&#8710;&rx;&#128514;\0&#1;'
                 );
             });
+            it('should encode control characters except tab and line breaks in nonAsciiPrintable modes', () => {
+                for (const mode of ['nonAsciiPrintable', 'nonAsciiPrintableOnly'] as const) {
+                    expect(encode('\x08\x0b\x0c\x0e\x0f\x10\x11\x15\x16\x17\x1f\x7f', {mode})).toEqual(
+                        '&#8;&#11;&#12;&#14;&#15;&#16;&#17;&#21;&#22;&#23;&#31;&#127;'
+                    );
+                    expect(encode('\t\n\r ', {mode})).toEqual('\t\n\r ');
+                }
+            });
         });
         describe('level', () => {
             it('should encode according to the level', () => {
