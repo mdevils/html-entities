@@ -126,6 +126,24 @@ describe('lib', () => {
                 expect(encode('\u2329\u232A', {mode: 'nonAscii', level: 'html5'})).toEqual('&#9001;&#9002;');
                 expect(encode('\u27E8\u27E9', {mode: 'nonAscii', level: 'html5'})).toEqual('&langle;&rangle;');
             });
+            it('should not encode C1 controls as numeric references in HTML levels', () => {
+                // HTML parsers remap numeric references in the C1 range to
+                // Windows-1252 characters (e.g. &#128; is U+20AC), so the
+                // character itself is the only representation that
+                // round-trips. C1 controls without a remapping (e.g.
+                // U+0081) and the XML level keep using numeric references.
+                for (const level of ['html4', 'html5', 'all'] as const) {
+                    expect(encode('\u0080\u0081\u009F', {mode: 'nonAscii', level})).toEqual(
+                        '\u0080&#129;\u009F'
+                    );
+                    expect(decode(encode('\u0080\u0081\u009F', {mode: 'nonAscii', level}), {level})).toEqual(
+                        '\u0080\u0081\u009F'
+                    );
+                }
+                expect(encode('\u0080\u0081\u009F', {mode: 'nonAscii', level: 'xml'})).toEqual(
+                    '&#128;&#129;&#159;'
+                );
+            });
             it('should encode with references which are decoded to the same character', () => {
                 for (const level of ['xml', 'html4', 'html5'] as const) {
                     for (const [character, entity] of Object.entries(namedReferences[level].characters)) {
