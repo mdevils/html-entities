@@ -57,6 +57,14 @@ export function encode(
         let result = references[input];
         if (!result) {
             const code = input.length > 1 ? getCodePoint(input, 0)! : input.charCodeAt(0);
+            // In HTML, numeric references to C1 controls are remapped to
+            // Windows-1252 characters (see numericUnicodeMap), so encoding
+            // such a character as a numeric reference would change its
+            // meaning when parsed. There is no reference that round-trips,
+            // so leave the character as is. XML has no such remapping.
+            if (level !== 'xml' && code !== 0 && numericUnicodeMap[code] !== undefined) {
+                return input;
+            }
             result = (isHex ? '&#x' + code.toString(16) : '&#' + code) + ';';
         }
         return result;
