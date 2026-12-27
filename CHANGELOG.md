@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.6.3](https://github.com/mdevils/html-entities/compare/v2.6.2...v2.6.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* do not encode C1 controls as numeric references in HTML levels ([#124](https://github.com/mdevils/html-entities/issues/124)) ([c857216](https://github.com/mdevils/html-entities/commit/c857216437431bfda4d785418ef0ac4551d2ea40))
+
 ### [2.6.2](https://github.com/mdevils/html-entities/compare/v2.6.1...v2.6.2) (2026-12-25)
 
 
