@@ -109,26 +109,32 @@ const defaultDecodeEntityOptions: CommonOptions = {
     level: 'all'
 };
 
-/** Equivalent to `parseInt(str.slice(start), 10)`, without the substring allocation. */
+/**
+ * Parses a decimal code without the substring allocation of `parseInt`.
+ * Returns `NaN` when there are no digits, or when anything other than a
+ * single trailing `;` follows them, so malformed entities are preserved
+ * instead of silently dropping the trailing characters.
+ */
 function parseDecimalCode(str: string, start: number): number {
     let code = 0;
-    let hasDigits = false;
-    for (let i = start; i < str.length; i++) {
+    let i = start;
+    for (; i < str.length; i++) {
         const digit = str.charCodeAt(i) - 48;
         if (digit < 0 || digit > 9) {
             break;
         }
         code = code * 10 + digit;
-        hasDigits = true;
     }
-    return hasDigits ? code : NaN;
+    const hasDigits = i > start;
+    const hasValidSuffix = i === str.length || (str[i] === ';' && i === str.length - 1);
+    return hasDigits && hasValidSuffix ? code : NaN;
 }
 
-/** Equivalent to `parseInt(str.slice(start), 16)`, without the substring allocation. */
+/** Hexadecimal counterpart of `parseDecimalCode`. */
 function parseHexCode(str: string, start: number): number {
     let code = 0;
-    let hasDigits = false;
-    for (let i = start; i < str.length; i++) {
+    let i = start;
+    for (; i < str.length; i++) {
         const charCode = str.charCodeAt(i);
         let digit;
         if (charCode >= 48 && charCode <= 57) {
@@ -141,9 +147,10 @@ function parseHexCode(str: string, start: number): number {
             break;
         }
         code = code * 16 + digit;
-        hasDigits = true;
     }
-    return hasDigits ? code : NaN;
+    const hasDigits = i > start;
+    const hasValidSuffix = i === str.length || (str[i] === ';' && i === str.length - 1);
+    return hasDigits && hasValidSuffix ? code : NaN;
 }
 
 /** The Windows-1252 remapping of C1 control codes is specific to HTML: XML decodes them as is. */

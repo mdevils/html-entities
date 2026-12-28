@@ -322,6 +322,11 @@ describe('lib', () => {
                 expect(decodeEntity(entity)).toEqual(entity);
             }
         });
+        it('should preserve malformed numeric entities with trailing characters', () => {
+            for (const entity of ['&#12a;', '&#12a', '&#x12g;', '&#34abc', '&#34;abc', '&#x22zz']) {
+                expect(decodeEntity(entity)).toEqual(entity);
+            }
+        });
         it('should preserve text which is not an entity', () => {
             for (const text of ['text', 'constructor', 'toString', '__proto__']) {
                 expect(decodeEntity(text)).toEqual(text);
