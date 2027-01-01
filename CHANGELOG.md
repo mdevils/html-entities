@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.6.4](https://github.com/mdevils/html-entities/compare/v2.6.3...v2.6.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* encode carriage returns in extensive mode ([b1e113b](https://github.com/mdevils/html-entities/commit/b1e113b7622c99261382abd35351a2f37682047e))
+* preserve malformed numeric entities in decodeEntity() ([f12ed8b](https://github.com/mdevils/html-entities/commit/f12ed8b72a3dabce4ccd858f3d4eab7d92f02d1a))
+
 ### [2.6.3](https://github.com/mdevils/html-entities/compare/v2.6.2...v2.6.3) (2026-12-27)
 
 
