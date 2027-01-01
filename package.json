@@ -57,18 +57,9 @@
       "shelljs": "^0.10.0"
     },
     "test-exclude": {
-      "glob": "^15.0.15",
       "minimatch": "^11.0.27"
     },
-    "@jest/reporters": {
-      "glob": "^15.0.15"
-    },
-    "jest-config": {
-      "glob": "^15.0.15"
-    },
-    "jest-runtime": {
-      "glob": "^15.0.15"
-    }
+    "glob": "^15.0.15"
   },
   "sideEffects": false,
   "main": "./dist/commonjs/index.js",
