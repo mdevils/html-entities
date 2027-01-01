@@ -95,6 +95,11 @@ describe('lib', () => {
                     'a&NewLine;&lt;&gt;&quot;&apos;&amp;&copy;&#8710;&rx;&#128514;\0&#1;'
                 );
             });
+            it('should encode carriage returns in extensive mode', () => {
+                expect(encode('\t\n\r', {mode: 'extensive'})).toEqual('&Tab;&NewLine;&#13;');
+                expect(encode('\t\n\r', {mode: 'extensive', level: 'xml'})).toEqual('&#9;&#10;&#13;');
+                expect(decode(encode('\t\n\r', {mode: 'extensive'}))).toEqual('\t\n\r');
+            });
             it('should encode control characters except tab and line breaks in nonAsciiPrintable modes', () => {
                 for (const mode of ['nonAsciiPrintable', 'nonAsciiPrintableOnly'] as const) {
                     expect(encode('\x08\x0b\x0c\x0e\x0f\x10\x11\x15\x16\x17\x1f\x7f', {mode})).toEqual(
